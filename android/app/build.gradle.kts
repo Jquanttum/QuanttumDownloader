@@ -14,8 +14,8 @@ android {
         applicationId = "com.quanttum.downloader"
         minSdk = 29            // Android 10+: lets us save to Downloads through MediaStore, no storage permission
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
     }
 
     // One APK per CPU type (Python + FFmpeg are bundled per ABI), so each phone installs only its own.

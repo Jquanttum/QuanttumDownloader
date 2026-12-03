@@ -37,10 +37,10 @@ object Settings {
         setupDone = sp.getBoolean("setupDone", false)
     }
 
-    fun setDefaultQuality(v: Quality) { defaultQuality = v; sp.edit().putString("quality", v.name).apply() }
-    fun setWifiOnly(v: Boolean) { wifiOnly = v; sp.edit().putBoolean("wifiOnly", v).apply() }
-    fun setParallel(v: Int) { parallel = v.coerceIn(1, 3); sp.edit().putInt("parallel", parallel).apply() }
-    fun setSubtitles(v: Boolean) { subtitles = v; sp.edit().putBoolean("subtitles", v).apply() }
-    fun setAutoUpdate(v: Boolean) { autoUpdate = v; sp.edit().putBoolean("autoUpdate", v).apply() }
+    fun saveDefaultQuality(v: Quality) { defaultQuality = v; sp.edit().putString("quality", v.name).apply() }
+    fun saveWifiOnly(v: Boolean) { wifiOnly = v; sp.edit().putBoolean("wifiOnly", v).apply() }
+    fun saveParallel(v: Int) { parallel = v.coerceIn(1, 3); sp.edit().putInt("parallel", parallel).apply() }
+    fun saveSubtitles(v: Boolean) { subtitles = v; sp.edit().putBoolean("subtitles", v).apply() }
+    fun saveAutoUpdate(v: Boolean) { autoUpdate = v; sp.edit().putBoolean("autoUpdate", v).apply() }
     fun finishSetup() { setupDone = true; sp.edit().putBoolean("setupDone", true).apply() }
 }

@@ -52,7 +52,7 @@ fun SettingsScreen(onBack: () -> Unit, onShowWalkthrough: () -> Unit) {
                     Quality.entries.forEach { q ->
                         FilterChip(
                             selected = Settings.defaultQuality == q,
-                            onClick = { Settings.setDefaultQuality(q) },
+                            onClick = { Settings.saveDefaultQuality(q) },
                             label = { Text(q.label) },
                         )
                     }
@@ -61,17 +61,17 @@ fun SettingsScreen(onBack: () -> Unit, onShowWalkthrough: () -> Unit) {
                 Text("Downloads at the same time", style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (1..3).forEach { n ->
-                        FilterChip(selected = Settings.parallel == n, onClick = { Settings.setParallel(n) }, label = { Text("$n") })
+                        FilterChip(selected = Settings.parallel == n, onClick = { Settings.saveParallel(n) }, label = { Text("$n") })
                     }
                 }
                 SwitchRow("Wi-Fi only", "Don't download on mobile data. Waiting downloads pause until you resume them on Wi-Fi.",
-                    Settings.wifiOnly) { Settings.setWifiOnly(it) }
+                    Settings.wifiOnly) { Settings.saveWifiOnly(it) }
                 SwitchRow("Embed subtitles", "Adds English subtitles inside the video when the site has them (video only).",
-                    Settings.subtitles) { Settings.setSubtitles(it) }
+                    Settings.subtitles) { Settings.saveSubtitles(it) }
             }
             Section("Keeping it working") {
                 SwitchRow("Update yt-dlp weekly", "Sites change often. This quietly fetches the newest downloader engine about once a week.",
-                    Settings.autoUpdate) { Settings.setAutoUpdate(it) }
+                    Settings.autoUpdate) { Settings.saveAutoUpdate(it) }
             }
             Section("About") {
                 Text("Quanttum for Android 0.2.0", style = MaterialTheme.typography.titleSmall)

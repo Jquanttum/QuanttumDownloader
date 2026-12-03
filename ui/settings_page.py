@@ -32,7 +32,7 @@ log = logging.getLogger("quanttum.settings")
 class SettingsPage(BasePage):
     """Preferences for appearance, downloads, behaviour and external tools."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, remote: object | None = None) -> None:
         super().__init__("Settings", "Changes are saved automatically.")
         self.s = settings
         self.body.addWidget(self._section("Appearance", [
@@ -74,6 +74,10 @@ class SettingsPage(BasePage):
                         "Turning this off doesn't erase existing history.",
                         self._toggle("keep_history")),
         ]))
+        if remote is not None:
+            from ui.remote_card import PhoneRemoteCard
+            self.remote_card = PhoneRemoteCard(remote)   # type: ignore[arg-type]
+            self.body.addWidget(self.remote_card)
         self.body.addWidget(self._section("Tools", [
             self._ffmpeg_row(),
             self._cookies_row(),

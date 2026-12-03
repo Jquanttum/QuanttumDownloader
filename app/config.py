@@ -15,7 +15,7 @@ from PySide6.QtCore import QSettings
 
 APP_NAME = "Quanttum Downloader"
 ORG_NAME = "Quanttum"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 FROZEN: bool = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR: Path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -75,6 +75,9 @@ DEFAULTS: dict[str, Any] = {
     "last_update_check": 0,
     "close_to_tray": False,
     "setup_done": False,
+    "remote_enabled": False,
+    "remote_port": 8765,
+    "remote_token": "",
 }
 
 

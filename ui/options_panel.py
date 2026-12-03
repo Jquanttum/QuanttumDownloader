@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox, QFileDialog, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget,
 )
 
-from app.choices import parse_time
+from app.choices import parse_default_height, parse_time
 from app.config import AUDIO_FORMATS, VIDEO_QUALITIES, Settings, resolve_ffmpeg
 from app.downloader import AUDIO_BITRATES, VIDEO_CONTAINERS, DownloadRequest
 from app.media_info import MediaInfo
@@ -33,12 +33,6 @@ LANGUAGE_NAMES = {
 
 def quality_label(height: int) -> str:
     return "2160p (4K)" if height == 2160 else f"{height}p"
-
-
-def parse_default_height(label: str) -> int | None:
-    """Convert a settings label such as ``1080p`` or ``Best available`` to a height cap."""
-    digits = "".join(ch for ch in label.split("p")[0] if ch.isdigit())
-    return int(digits) if digits and label != "Best available" else None
 
 
 def _field(label: str, widget: QWidget) -> QWidget:

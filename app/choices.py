@@ -81,3 +81,9 @@ def trim_stamp(start: float | None, end: float | None) -> str:
         return f"{h}h{m:02d}m{sec_:02d}s" if h else f"{m}m{sec_:02d}s"
 
     return f"{part(start or 0)}-{part(end) if end else 'end'}"
+
+
+def parse_default_height(label: str) -> int | None:
+    """Convert a settings label such as ``1080p`` or ``Best available`` to a height cap."""
+    digits = "".join(ch for ch in label.split("p")[0] if ch.isdigit())
+    return int(digits) if digits and label != "Best available" else None

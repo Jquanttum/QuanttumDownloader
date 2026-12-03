@@ -27,6 +27,7 @@ from ui.queue_page import QueuePage
 from ui.settings_page import SettingsPage
 from ui.sidebar import Page, Sidebar
 from ui.styles import apply_theme, current_theme
+from ui.remote_controller import RemoteController
 from ui.tray import TrayController
 from ui.widgets import logo_pixmap
 
@@ -64,13 +65,14 @@ class MainWindow(QMainWindow):
         self.tray = TrayController(self, self.manager, settings)
         self.tray.quit_requested = self._quit_from_tray
         self.notifier = Notifier(settings, self, self.manager)
+        self.remote = RemoteController(self.manager, settings, self)
         self.sidebar = Sidebar()
         self.stack = QStackedWidget()
         self.home = HomePage(settings, self.manager)
         pages: list[QWidget] = [
             self.home, DownloadsPage(self.manager), QueuePage(self.manager),
             HistoryPage(self.history_db, self.recorder, self.manager),
-            SettingsPage(settings), AboutPage(settings),
+            SettingsPage(settings, self.remote), AboutPage(settings),
         ]
         for page in pages:
             self.stack.addWidget(page)
@@ -82,6 +84,7 @@ class MainWindow(QMainWindow):
         signals.theme_changed.connect(self._on_theme_changed)
         self.sidebar.set_current(Page.HOME)
         self._install_shortcuts()
+        self.remote.apply()
         hints = QGuiApplication.styleHints()
         if hints is not None:
             hints.colorSchemeChanged.connect(self._on_system_scheme)
@@ -204,6 +207,7 @@ class MainWindow(QMainWindow):
             return
         self.settings.save_geometry(self.saveGeometry())
         self.home.shutdown()
+        self.remote.shutdown()
         self.manager.shutdown()
         self.history_db.close()
         super().closeEvent(event)

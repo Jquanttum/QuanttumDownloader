@@ -58,6 +58,27 @@ def wizard_image(w: int, h: int, path: Path, text: bool) -> None:
     img.save(str(path), "BMP")
 
 
+def maskable_png(size: int) -> bytes:
+    """Full-bleed version for Android's adaptive icons: the mark sits in the middle 60% (the safe zone)."""
+    from PySide6.QtGui import QBrush, QPixmap
+    pm = QPixmap(size, size)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    grad = QLinearGradient(0, 0, size, size)
+    grad.setColorAt(0.0, QColor("#3B82F6"))
+    grad.setColorAt(0.55, QColor("#6D5AF0"))
+    grad.setColorAt(1.0, QColor("#7C3AED"))
+    p.fillRect(0, 0, size, size, QBrush(grad))
+    inner = size * 0.62
+    p.translate((size - inner) / 2, (size - inner) / 2)
+    paint_mark(p, inner, background=False)
+    p.end()
+    buf = QBuffer()
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
+    pm.toImage().save(buf, "PNG")
+    return bytes(buf.data())
+
+
 def main() -> None:
     (ROOT / "assets").mkdir(exist_ok=True)
     (ROOT / "docs").mkdir(exist_ok=True)
@@ -70,6 +91,11 @@ def main() -> None:
     imgs[-1].save(ROOT / "assets" / "icon.ico", format="ICO", sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
     wizard_image(164, 314, ROOT / "installer" / "wizard.bmp", True)
     wizard_image(55, 55, ROOT / "installer" / "wizard_small.bmp", False)
+    web = ROOT / "web" / "icons"
+    web.mkdir(parents=True, exist_ok=True)
+    for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180), ("favicon.png", 48)):
+        (web / name).write_bytes(png_bytes(size))
+    (web / "icon-maskable-512.png").write_bytes(maskable_png(512))
     print("brand files written")
 
 

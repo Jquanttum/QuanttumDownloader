@@ -7,7 +7,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 
-scripts = [here / f"test_phase{n}.py" for n in range(2, 11)] + [here / "test_phase9_ui.py"]
+scripts = [here / f"test_phase{n}.py" for n in range(2, 12)] + [here / "test_phase9_ui.py"]
 failed = []
 for script in scripts:
     if not script.exists():

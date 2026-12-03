@@ -1,0 +1,60 @@
+:root {
+  --bg: #0f111a; --card: #181b27; --card2: #1f2331; --text: #e8eaf2; --dim: #98a0b5; --line: #2a2f42;
+  --accent: #4f8cff; --accent-text: #fff; --ok: #34d399; --bad: #f87171; --track: #2a2f42;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f4f6fb; --card: #fff; --card2: #eef1f8; --text: #171a26; --dim: #5b6478; --line: #dde2ee;
+          --accent: #2563eb; --track: #dde2ee; --ok: #059669; --bad: #dc2626; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.top { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; }
+.top img { border-radius: 10px; }
+.who { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.2; }
+.who span { color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+.dot.on { background: var(--ok); } .dot.off { background: var(--bad); }
+main { padding: 8px 16px 0; max-width: 640px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 10px 0; }
+.card h2 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 6px 0; color: var(--dim); }
+.row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.between { justify-content: space-between; }
+input[type=url] { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
+                  border-radius: 12px; padding: 12px; }
+input[type=url]:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+button { font: inherit; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; cursor: pointer; color: var(--text);
+         background: var(--card2); }
+button:active { filter: brightness(.9); }
+button:disabled { opacity: .5; }
+.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.ghost { background: var(--card2); }
+.danger { color: var(--bad); }
+.seg { display: inline-flex; background: var(--card2); border-radius: 12px; padding: 3px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { padding: 9px 16px; border-radius: 10px; min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.seg input:checked + label { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); }
+.msg { font-size: 14px; } .msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+.banner { background: #3a1f24; color: #fecaca; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+@media (prefers-color-scheme: light) { .banner { background: #fee2e2; color: #7f1d1d; } }
+.list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.job { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.job h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+          overflow: hidden; overflow-wrap: anywhere; }
+.meta { color: var(--dim); font-size: 13px; }
+.bar { height: 8px; border-radius: 6px; background: var(--track); overflow: hidden; margin: 10px 0 6px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 6px; transition: width .6s ease; }
+.job[data-state=completed] .bar > i { background: var(--ok); }
+.status { font-size: 14px; } .status.bad { color: var(--bad); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions a { text-decoration: none; display: inline-flex; align-items: center; border-radius: 12px; padding: 11px 16px; min-height: 44px;
+             background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.actions a.plain { background: var(--card2); color: var(--text); font-weight: 400; }
+.empty { text-align: center; color: var(--dim); padding: 24px 12px; }
+footer { padding: 16px; text-align: center; color: var(--dim); font-size: 13px; }
+footer p { margin: 8px 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }

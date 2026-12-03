@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quanttum Remote</title>
+<meta name="theme-color" content="#0f111a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quanttum">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <img src="/icons/icon-192.png" alt="" width="40" height="40">
+  <div class="who"><strong>Quanttum</strong><span id="computer">Remote</span></div>
+  <span id="dot" class="dot" title="Connection"></span>
+</header>
+
+<main>
+  <div id="banner" class="banner" hidden></div>
+
+  <section id="pair" class="card" hidden>
+    <h2>Connect to your computer</h2>
+    <p>On your computer open <b>Settings → Phone remote</b>, switch it on, and scan the code with your phone's camera.
+       The code opens this page already connected.</p>
+  </section>
+
+  <section id="add" class="card" hidden>
+    <form id="addForm" autocomplete="off">
+      <label for="url" class="sr">Link</label>
+      <div class="row">
+        <input id="url" type="url" inputmode="url" placeholder="Paste a video link" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        <button type="button" id="paste" class="ghost" aria-label="Paste from clipboard">Paste</button>
+      </div>
+      <div class="row between">
+        <div class="seg" role="radiogroup" aria-label="Type">
+          <input type="radio" name="mode" id="m-video" value="video" checked><label for="m-video">Video</label>
+          <input type="radio" name="mode" id="m-audio" value="audio"><label for="m-audio">Audio</label>
+        </div>
+        <button id="addBtn" class="primary" type="submit">Download</button>
+      </div>
+      <p id="addMsg" class="msg" hidden></p>
+    </form>
+  </section>
+
+  <section id="list" class="list" aria-live="polite"></section>
+  <p id="empty" class="empty" hidden>Nothing here yet. Paste a link above and it will download on your computer.</p>
+</main>
+
+<footer>
+  <button id="install" class="ghost" hidden>Install this app</button>
+  <p id="iosHint" hidden>To keep this on your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+  <p class="fine">Downloads run on your computer. Use only for content you may save.</p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

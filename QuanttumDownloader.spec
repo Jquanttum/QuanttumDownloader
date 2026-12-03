@@ -49,7 +49,7 @@ excluded_qt = [
 a = Analysis(
     ["main.py"],
     pathex=["."],
-    datas=[("assets/icon.png", "assets")],
+    datas=[("assets/icon.png", "assets"), ("web", "web")],   # web = the phone remote page
     hiddenimports=hidden,
     excludes=excluded_qt,
     noarchive=False,

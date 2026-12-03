@@ -1,7 +1,7 @@
-; Inno Setup script for Quanttum Downloader.   Build:  iscc /DAppVersion=0.3.0 installer\QuanttumDownloader.iss
+; Inno Setup script for Quanttum Downloader.   Build:  iscc /DAppVersion=0.4.0 installer\QuanttumDownloader.iss
 ; Run it after `pyinstaller --noconfirm QuanttumDownloader.spec` (needs dist\QuanttumDownloader\).
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 #define AppName "Quanttum Downloader"
 #define AppExe "QuanttumDownloader.exe"

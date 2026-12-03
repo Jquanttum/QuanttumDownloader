@@ -106,3 +106,12 @@ publish a GitHub Release). Licence: MIT (see `LICENSE`).
 - **Recover what was downloaded.** A download that failed or was paused part-way can be turned into a playable
   “… (partial)” file (video and audio parts are merged). *Downloads > Recover unfinished…* finds leftovers from earlier runs.
 - Fixes: a crash risk when a worker's error kept a deleted object alive; theme switching after removing a download.
+
+
+## New in 0.4.0: phone remote
+Control downloads from an Android phone or iPhone on the same Wi-Fi: paste links, watch progress, pause/resume/retry,
+recover partial downloads, and save or play finished files. Switch it on in **Settings → Phone remote** and scan the
+code. It is a small web app (installable to the home screen) served by the desktop app itself, with no extra
+dependencies. See [PHONE.md](PHONE.md).
+
+<img src="docs/phone-finished.png" width="260"> <img src="docs/phone-connect.png" width="260">

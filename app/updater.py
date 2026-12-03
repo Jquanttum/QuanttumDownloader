@@ -60,17 +60,21 @@ class UpdateSignals(QObject):
     updated = Signal(bool, str)     # ok, message
 
 
+def _check_job(sig: UpdateSignals) -> None:   # module level on purpose, see app/workers.py
+    try:
+        sig.checked.emit(latest_ytdlp_version(), "")
+    except Exception:  # noqa: BLE001
+        log.warning("yt-dlp version check failed", exc_info=True)
+        sig.checked.emit(None, "Couldn't check for updates. Are you online?")
+
+
 class CheckWorker(QRunnable):
     def __init__(self, sig: UpdateSignals) -> None:
         super().__init__()
         self.sig = sig
 
     def run(self) -> None:
-        try:
-            self.sig.checked.emit(latest_ytdlp_version(), "")
-        except Exception:  # noqa: BLE001
-            log.warning("yt-dlp version check failed", exc_info=True)
-            self.sig.checked.emit(None, "Couldn't check for updates. Are you online?")
+        _check_job(self.sig)
 
 
 class UpdateWorker(QRunnable):

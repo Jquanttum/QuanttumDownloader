@@ -9,14 +9,14 @@ import shutil
 import tempfile
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
 from app.choices import FOLDER_LAYOUTS, NAME_TEMPLATES, trim_stamp
 from app.config import ARCHIVE_PATH
 from app.cookies import cookie_ydl_options
-from app.errors import DiskSpaceError, DownloadCancelled, MissingFFmpegError, OutputFolderError
+from app.errors import DiskSpaceError, DownloadCancelled, MissingFFmpegError, OutputFolderError, is_expired_link
 
 log = logging.getLogger("quanttum.downloader")
 
@@ -482,6 +482,9 @@ def _files_from_info(info: dict[str, Any] | None) -> list[str]:
     return found
 
 
+MAX_LINK_REFRESHES = 3
+
+
 def run_download(req: DownloadRequest, on_progress: Callable[[ProgressInfo], None], token: CancelToken) -> DownloadResult:
     """Perform a download (blocking — run it on a worker thread).
 
@@ -495,24 +498,43 @@ def run_download(req: DownloadRequest, on_progress: Callable[[ProgressInfo], Non
     opts, build_notes = build_options(req, ffmpeg_dir, tracker)
     notes += build_notes
     info: dict[str, Any] | None = None
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            if opts.get("writethumbnail"):
-                _add_thumbnail_processors(ydl, notes)
-            info = ydl.extract_info(req.url, download=True)
-    except DownloadCancelled as exc:
-        exc.partials = sorted(tracker.partials)
-        if not token.keep_partial:
-            remove_partials(tracker.partials)
-        raise
-    except Exception as exc:
-        if token.is_set():  # yt-dlp wrapped our cancellation in one of its own errors
-            cancelled = DownloadCancelled()
-            cancelled.partials = sorted(tracker.partials)
+    refreshes = 0
+    while True:
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                if opts.get("writethumbnail"):
+                    _add_thumbnail_processors(ydl, notes)
+                info = ydl.extract_info(req.url, download=True)
+            break
+        except DownloadCancelled as exc:
+            exc.partials = sorted(tracker.partials)
             if not token.keep_partial:
                 remove_partials(tracker.partials)
-            raise cancelled from exc
-        raise
+            raise
+        except Exception as exc:
+            if token.is_set():  # yt-dlp wrapped our cancellation in one of its own errors
+                cancelled = DownloadCancelled()
+                cancelled.partials = sorted(tracker.partials)
+                if not token.keep_partial:
+                    remove_partials(tracker.partials)
+                raise cancelled from exc
+            # A stream address that dies part-way (they expire): read the page again for a fresh one and
+            # carry on from the saved bytes. Only once a download has really started, so a plain
+            # "sign in required" refusal doesn't loop.
+            if refreshes < MAX_LINK_REFRESHES and tracker.partials and is_expired_link(exc):
+                refreshes += 1
+                log.info("Link expired mid-download (%s); fetching a fresh one (%d/%d)",
+                         exc, refreshes, MAX_LINK_REFRESHES)
+                on_progress(replace(tracker._last, phase="Refreshing link…"))
+                for _ in range(15):          # short pause, still responsive to pause/cancel
+                    if token.is_set():
+                        break
+                    time.sleep(0.1)
+                if refreshes == 1:
+                    notes.append("The link expired part-way, so a fresh one was fetched automatically.")
+                continue
+            exc.partials = sorted(tracker.partials)   # lets the app offer to recover what was saved
+            raise
 
     files = list(tracker.files) or _files_from_info(info)
     for sub in _subtitle_files(info):

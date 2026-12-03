@@ -12,12 +12,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path app/config.py -Pattern 'APP_VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
       - run: pip install -r requirements.txt pyinstaller
       - run: pyinstaller --noconfirm --clean QuanttumDownloader.spec
-      - run: Compress-Archive -Path dist/QuanttumDownloader/* -DestinationPath QuanttumDownloader-windows.zip
+      - name: Zip (portable)
         shell: pwsh
+        run: Compress-Archive -Path dist/QuanttumDownloader/* -DestinationPath QuanttumDownloader-windows.zip
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer\QuanttumDownloader.iss
       - uses: actions/upload-artifact@v4
-        with: { name: QuanttumDownloader-windows, path: QuanttumDownloader-windows.zip }
+        with:
+          name: QuanttumDownloader-windows
+          path: |
+            QuanttumDownloader-windows.zip
+            dist/QuanttumDownloader-Setup-*.exe
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
-        with: { files: QuanttumDownloader-windows.zip }
+        with:
+          files: |
+            QuanttumDownloader-windows.zip
+            dist/QuanttumDownloader-Setup-*.exe

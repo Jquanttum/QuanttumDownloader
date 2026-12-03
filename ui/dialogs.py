@@ -24,3 +24,12 @@ def confirm(parent: QWidget | None, title: str, message: str) -> bool:
         QMessageBox.StandardButton.No,
     )
     return answer == QMessageBox.StandardButton.Yes
+
+
+def show_info(parent: QWidget | None, title: str, message: str) -> None:
+    """Show a plain information message."""
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Icon.Information)
+    box.setWindowTitle(title)
+    box.setText(message)
+    box.exec()

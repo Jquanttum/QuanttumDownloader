@@ -1,3 +1,5 @@
+> **Easiest way:** download `QuanttumDownloader-Setup-<version>.exe` from the GitHub Releases page and run it. The rest of this guide is for building from source.
+
 # Quanttum Downloader — Windows install guide
 
 Three ways to run it. Pick one.

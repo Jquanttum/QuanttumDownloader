@@ -2,10 +2,34 @@
 #   build:  pyinstaller --noconfirm QuanttumDownloader.spec        (or run build_exe.bat)
 #   result: dist/QuanttumDownloader/QuanttumDownloader.exe   (folder build: fast start, easy to zip)
 # To ship FFmpeg with the app, put ffmpeg.exe and ffprobe.exe in a folder called "ffmpeg" next to the exe.
+import re
 import sys
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules
 
 ICON = "assets/icon.ico"
+
+# Windows file properties (right-click the exe > Properties > Details), taken from app/config.py.
+VERSION = re.search(r'APP_VERSION\s*=\s*"([\d.]+)"', Path("app/config.py").read_text(encoding="utf-8")).group(1)
+_v = (tuple(int(x) for x in VERSION.split(".")) + (0, 0, 0, 0))[:4]
+VERSION_FILE = Path("build") / "version_info.txt"
+VERSION_FILE.parent.mkdir(exist_ok=True)
+VERSION_FILE.write_text(f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={_v}, prodvers={_v}, mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'Quanttum'),
+      StringStruct('FileDescription', 'Quanttum Downloader'),
+      StringStruct('FileVersion', '{VERSION}'),
+      StringStruct('InternalName', 'QuanttumDownloader'),
+      StringStruct('LegalCopyright', 'Copyright (c) 2026 Quanttum. MIT licence.'),
+      StringStruct('OriginalFilename', 'QuanttumDownloader.exe'),
+      StringStruct('ProductName', 'Quanttum Downloader'),
+      StringStruct('ProductVersion', '{VERSION}')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+""", encoding="utf-8")
 
 # yt-dlp loads its site extractors by name, so they must be collected explicitly.
 hidden = collect_submodules("yt_dlp") + ["yt_dlp.compat._legacy", "yt_dlp.compat._deprecated"]
@@ -37,6 +61,6 @@ exe = EXE(
     name="QuanttumDownloader",
     console=False,
     icon=ICON if sys.platform == "win32" else None,
-    version=None,
+    version=str(VERSION_FILE) if sys.platform == "win32" else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="QuanttumDownloader")

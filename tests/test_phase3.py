@@ -5,6 +5,13 @@
 
 from __future__ import annotations
 
+import gc
+
+# The suites build and drop whole windows while download threads are still alive. Python's cyclic collector
+# would then destroy those widgets from the GUI thread mid-flight (the app itself keeps one window for its
+# whole life, so this cannot happen there) and corrupt Qt's heap now and then. Collect nothing in tests.
+gc.disable()
+
 import hashlib
 import json
 import os

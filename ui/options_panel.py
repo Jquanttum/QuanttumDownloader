@@ -207,7 +207,7 @@ class OptionsPanel(Card):
 
         for combo in (self.quality, self.container, self.audio_fmt, self.bitrate, self.subs):
             combo.currentIndexChanged.connect(lambda _i: self._refresh())
-        signals.setting_changed.connect(lambda key, _v: self._refresh() if key == "ffmpeg_path" else None)
+        signals.setting_changed.connect(self._on_setting)
         self.hide()
 
     # -- population ---------------------------------------------------------
@@ -315,6 +315,10 @@ class OptionsPanel(Card):
         trim_ok = not problem
         self.download_btn.setEnabled(self.download_btn.isEnabled() and trim_ok)
         self.queue_btn.setEnabled(self.queue_btn.isEnabled() and trim_ok)
+
+    def _on_setting(self, key: str, _value: object = None) -> None:
+        if key == "ffmpeg_path":
+            self._refresh()
 
     def _trim_problem(self) -> str:
         if self._info is None or self._wants_playlist():

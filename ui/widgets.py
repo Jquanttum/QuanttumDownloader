@@ -137,32 +137,9 @@ def make_pixmap(name: str, color: str, size: int = 20) -> QPixmap:
 
 
 def logo_pixmap(size: int = 40) -> QPixmap:
-    """The Quanttum logo: gradient rounded square with a download arrow."""
-    pm = QPixmap(int(size * _DPR), int(size * _DPR))
-    pm.setDevicePixelRatio(_DPR)
-    pm.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    grad = QLinearGradient(0, 0, size, size)
-    grad.setColorAt(0, QColor("#4C8DFF"))
-    grad.setColorAt(1, QColor("#8B5CF6"))
-    p.setBrush(QBrush(grad))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.28, size * 0.28)
-    p.scale(size / 24, size / 24)
-    pen = QPen(QColor("#FFFFFF"), 2.2)
-    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-    p.setPen(pen)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.drawLine(QPointF(12, 5.5), QPointF(12, 14.5))
-    arrow = QPainterPath(QPointF(8, 11))
-    arrow.lineTo(QPointF(12, 15))
-    arrow.lineTo(QPointF(16, 11))
-    p.drawPath(arrow)
-    p.drawLine(QPointF(6.5, 18.5), QPointF(17.5, 18.5))
-    p.end()
-    return pm
+    """The Quanttum Downloader logo (see ui/brand.py)."""
+    from ui.brand import mark_pixmap
+    return mark_pixmap(size, ratio=_DPR)
 
 
 def repolish(widget: QWidget) -> None:
@@ -419,7 +396,10 @@ class ThumbnailLabel(QWidget):
         super().__init__(parent)
         self.setFixedSize(width, height)
         self._pixmap: QPixmap | None = None
-        signals.theme_changed.connect(lambda *_: self.update())
+        signals.theme_changed.connect(self._on_theme)   # bound method: disconnects itself when deleted
+
+    def _on_theme(self, *_: object) -> None:
+        self.update()
 
     def set_pixmap(self, pixmap: QPixmap | None) -> None:
         self._pixmap = pixmap if pixmap and not pixmap.isNull() else None

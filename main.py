@@ -79,6 +79,9 @@ def main() -> int:
 
     settings = Settings()
     apply_theme(app, settings.theme)
+    if not settings.get("setup_done"):
+        from ui.setup_wizard import SetupWizard
+        SetupWizard(settings).exec()
     window = MainWindow(settings, persist_queue=True)
     window.show()
     log.info("Quanttum Downloader started")

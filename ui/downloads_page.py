@@ -8,6 +8,7 @@ from app.manager import DownloadJob, DownloadManager, JobState
 from app.media_info import format_duration, human_size, shorten
 from app.system import open_path, reveal_in_folder
 from ui.dialogs import confirm, show_error
+from ui.recover_dialog import RecoverDialog
 from ui.widgets import (
     BasePage, Card, DragHandle, ElidedLabel, EmptyState, IconPushButton, ThumbnailLabel, make_label,
     repolish, secondary_button,
@@ -68,13 +69,14 @@ class DownloadRow(Card):
         self.btn_pause = _icon_button("pause", "Pause")
         self.btn_resume = _icon_button("play", "Resume")
         self.btn_retry = _icon_button("retry", "Retry")
+        self.btn_recover = _icon_button("download", "Recover what was downloaded so far into a file you can watch")
         self.btn_open = _icon_button("open", "Open file")
         self.btn_folder = _icon_button("folder", "Show in folder")
         self.btn_cancel = _icon_button("close", "Cancel download", danger=True)
         self.btn_delete = _icon_button("trash", "Delete file from disk…", danger=True)
         self.btn_remove = _icon_button("close", "Remove from list (keeps the file)")
         for b in (self.btn_up, self.btn_down, self.btn_pause, self.btn_resume, self.btn_retry,
-                  self.btn_open, self.btn_folder, self.btn_cancel, self.btn_delete, self.btn_remove):
+                  self.btn_recover, self.btn_open, self.btn_folder, self.btn_cancel, self.btn_delete, self.btn_remove):
             buttons.addWidget(b)
         row.addLayout(buttons)
 
@@ -84,6 +86,7 @@ class DownloadRow(Card):
         self.btn_pause.clicked.connect(lambda: manager.pause(jid))
         self.btn_resume.clicked.connect(lambda: manager.resume(jid))
         self.btn_retry.clicked.connect(lambda: manager.retry(jid))
+        self.btn_recover.clicked.connect(lambda: manager.recover(jid))
         self.btn_cancel.clicked.connect(lambda: manager.cancel(jid))
         self.btn_remove.clicked.connect(lambda: manager.remove(jid))
         self.btn_open.clicked.connect(self._open_file)
@@ -132,11 +135,18 @@ class DownloadRow(Card):
                 return "Queued — the queue is stopped"
             return "Waiting for a free download slot…"
         if state is JobState.PAUSED:
-            return f"Paused at {job.percent:.0f}% — press Resume to continue"
+            return f"Paused at {job.percent:.0f}% — press Resume to continue (a fresh link is fetched automatically)"
         if state is JobState.CANCELLED:
             return "Cancelled"
         if state is JobState.FAILED:
-            return job.error or "Download failed"
+            text = job.error or "Download failed"
+            if job.recovering:
+                return f"{text} · Saving what was downloaded…"
+            if job.recovered:
+                return f"{text} · " + " · ".join(job.notes)
+            if self.manager.can_recover(job.id):
+                return f"{text} · Part of it was saved: Retry resumes it, or use Recover to keep what you have."
+            return text
         if state is JobState.COMPLETED:
             if job.files_deleted:
                 return f"File deleted from disk · was {human_size(job.size_bytes)}"
@@ -173,7 +183,9 @@ class DownloadRow(Card):
             repolish(self.status)
 
         stopping = bool(job.stop_reason)
-        has_files = state is JobState.COMPLETED and not job.files_deleted
+        has_files = (state is JobState.COMPLETED and not job.files_deleted) or bool(job.recovered and job.files)
+        self.btn_recover.setVisible(self.manager.can_recover(job.id))
+        self.btn_retry.setToolTip("Refresh the link and resume where it stopped" if job.partials else "Retry")
         self.btn_up.setVisible(self.queue_mode and state in (JobState.QUEUED, JobState.PAUSED))
         self.btn_down.setVisible(self.queue_mode and state in (JobState.QUEUED, JobState.PAUSED))
         self.btn_pause.setVisible(state in (JobState.ACTIVE, JobState.QUEUED))
@@ -199,6 +211,10 @@ class DownloadsPage(BasePage):
         bar = QHBoxLayout()
         self.count_label = make_label("", "Dim")
         bar.addWidget(self.count_label, 1)
+        self.rescue_btn = secondary_button("Recover unfinished…", "download")
+        self.rescue_btn.setToolTip("Find downloads that stopped part-way and save what they have as playable files")
+        self.rescue_btn.clicked.connect(self._open_recover)
+        bar.addWidget(self.rescue_btn)
         self.clear_btn = secondary_button("Clear completed", "check")
         self.clear_btn.clicked.connect(manager.clear_completed)
         bar.addWidget(self.clear_btn)
@@ -219,9 +235,14 @@ class DownloadsPage(BasePage):
         manager.job_added.connect(self._add_row)
         manager.job_updated.connect(self._update_row)
         manager.job_removed.connect(self._remove_row)
+        manager.recover_failed.connect(
+            lambda job, msg: show_error(self, "Couldn't recover this download", f"{job.title}\n\n{msg}"))
         for job in manager.jobs():
             self._add_row(job)
         self._refresh_summary()
+
+    def _open_recover(self) -> None:
+        RecoverDialog(self.manager, self).exec()
 
     def _add_row(self, job: DownloadJob) -> None:
         row = DownloadRow(job, self.manager)

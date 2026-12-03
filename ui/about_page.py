@@ -73,8 +73,12 @@ class AboutPage(BasePage):
         open_data.clicked.connect(lambda: self._open(DATA_DIR))
         buttons.addWidget(open_logs)
         buttons.addWidget(open_data)
+        self.setup_btn = secondary_button("Run setup again", "settings")
+        self.setup_btn.clicked.connect(self._run_setup)
+        buttons.addWidget(self.setup_btn)
         buttons.addStretch(1)
         rl.addLayout(buttons)
+        self._settings = settings
         self.body.addWidget(runtime)
 
         notice = Card()
@@ -89,6 +93,13 @@ class AboutPage(BasePage):
             "Subtitle", wrap=True))
         self.body.addWidget(notice)
         self.body.addStretch(1)
+
+    def _run_setup(self) -> None:
+        from ui.setup_wizard import SetupWizard
+        if SetupWizard(self._settings, self.window()).exec():
+            from ui.dialogs import show_info
+            show_info(self, "Setup saved", "Your choices were saved. Some of them, like the Settings page, "
+                      "update the next time you open the app.")
 
     @staticmethod
     def _open(path) -> None:

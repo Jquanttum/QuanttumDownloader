@@ -178,6 +178,7 @@ class HistoryRecorder(QObject):
         self.db, self.settings = db, settings
         self._ids: dict[int, int] = {}   # job id -> history id
         manager.job_completed.connect(self._on_completed)
+        manager.job_recovered.connect(self._on_recovered)
         manager.files_deleted.connect(self._on_files_deleted)
 
     def _on_completed(self, job: Any) -> None:
@@ -187,6 +188,20 @@ class HistoryRecorder(QObject):
         try:
             self._ids[job.id] = self.db.add(
                 title=job.title, url=req.url, kind=req.kind, format_label=req.format_label,
+                quality_label=req.quality_label, output_dir=req.output_dir, files=list(job.files),
+                size_bytes=job.size_bytes, notes=list(job.notes), request=asdict(req))
+        except sqlite3.Error:
+            log.exception("Could not save history entry")
+            return
+        self.changed.emit()
+
+    def _on_recovered(self, job: Any) -> None:
+        if not self.settings.keep_history:
+            return
+        req = job.request
+        try:
+            self._ids[job.id] = self.db.add(
+                title=f"{job.title} (partial)", url=req.url, kind=req.kind, format_label=req.format_label,
                 quality_label=req.quality_label, output_dir=req.output_dir, files=list(job.files),
                 size_bytes=job.size_bytes, notes=list(job.notes), request=asdict(req))
         except sqlite3.Error:

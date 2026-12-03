@@ -108,6 +108,19 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
 GENERIC_MESSAGE = "Something went wrong while reading this link. The details were saved to the log."
 
 
+_EXPIRED = ("http error 403", "http error 410", "403: forbidden", "410: gone", "http error 401", "expired",
+            "signature", "403 client error", "403 forbidden")
+
+
+def is_expired_link(exc: BaseException) -> bool:
+    """True for failures that usually mean a direct stream address stopped working part-way through
+    (they expire after a while). Re-reading the page gives a fresh address."""
+    if isinstance(exc, AppError):
+        return False
+    text = str(exc).lower()
+    return any(n in text for n in _EXPIRED)
+
+
 def friendly_message(exc: BaseException) -> str:
     """Map an exception to a short message safe to show users (full detail is logged)."""
     if isinstance(exc, AppError):

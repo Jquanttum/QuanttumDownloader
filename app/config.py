@@ -15,7 +15,7 @@ from PySide6.QtCore import QSettings
 
 APP_NAME = "Quanttum Downloader"
 ORG_NAME = "Quanttum"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.3.0"
 
 FROZEN: bool = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR: Path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -74,6 +74,7 @@ DEFAULTS: dict[str, Any] = {
     "check_updates": True,
     "last_update_check": 0,
     "close_to_tray": False,
+    "setup_done": False,
 }
 
 
@@ -180,7 +181,7 @@ class Settings:
 
 def _bundled_ffmpeg_dirs() -> list[Path]:
     """Folders where a copy of FFmpeg shipped with the app may live (next to the exe / project)."""
-    dirs = [RESOURCE_DIR / "ffmpeg", RESOURCE_DIR / "ffmpeg" / "bin"]
+    dirs = [DATA_DIR / "ffmpeg", RESOURCE_DIR / "ffmpeg", RESOURCE_DIR / "ffmpeg" / "bin"]   # first: set-up download
     if FROZEN:
         exe_dir = Path(sys.executable).resolve().parent
         dirs = [exe_dir / "ffmpeg", exe_dir / "ffmpeg" / "bin", exe_dir, *dirs]

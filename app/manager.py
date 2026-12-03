@@ -17,7 +17,9 @@ from app.config import MAX_CONCURRENT_LIMIT, Settings
 from app.downloader import (
     CancelToken, DownloadRequest, DownloadResult, ProgressInfo, remove_partials, run_download,
 )
-from app.errors import DownloadCancelled, friendly_message
+from app.errors import AppError, DownloadCancelled, friendly_message
+from app.media_info import format_duration
+from app.recover import RecoverResult, has_recoverable, recover_partial
 from app.queue_store import item_for, load_queue, request_from_dict, save_queue
 from app.signals import signals
 from app.system import move_to_trash
@@ -65,6 +67,8 @@ class DownloadJob:
     from_queue: bool = False   # started by the queue (not by the user): may be paused by the schedule
     auto_paused: bool = False  # paused by the schedule; resumes when the window opens again
     files_deleted: bool = False
+    recovered: list[str] = field(default_factory=list)   # watchable copies made from unfinished data
+    recovering: bool = False
 
     @property
     def title(self) -> str:
@@ -78,8 +82,23 @@ class DownloadJob:
 class _WorkerSignals(QObject):
     progress = Signal(int, object)   # job id, ProgressInfo
     finished = Signal(int, object)   # job id, DownloadResult
-    failed = Signal(int, str)        # job id, friendly message
+    failed = Signal(int, str, object)   # job id, friendly message, partial files left on disk
     stopped = Signal(int, object)    # job id, list of partial files
+
+
+def _download_job(job_id: int, request: DownloadRequest, token: CancelToken, sig: _WorkerSignals) -> None:
+    """Body of a download worker. Kept out of the QRunnable on purpose: an exception's traceback keeps
+    every frame it passed through alive, and a QRunnable that Qt has already deleted (auto-delete) must not
+    be kept alive by it, or Python later frees it a second time and crashes."""
+    try:
+        result = run_download(request, lambda p: sig.progress.emit(job_id, p), token)
+    except DownloadCancelled as exc:
+        sig.stopped.emit(job_id, list(exc.partials))
+    except Exception as exc:  # noqa: BLE001 - everything becomes a friendly message
+        log.error("Download failed for %s: %s", request.url, exc, exc_info=True)
+        sig.failed.emit(job_id, friendly_message(exc), list(getattr(exc, "partials", []) or []))
+    else:
+        sig.finished.emit(job_id, result)
 
 
 class _DownloadWorker(QRunnable):
@@ -88,20 +107,35 @@ class _DownloadWorker(QRunnable):
     def __init__(self, job_id: int, request: DownloadRequest, token: CancelToken, sig: _WorkerSignals) -> None:
         super().__init__()
         self.setAutoDelete(True)
-        self.job_id, self.request, self.token, self.sig = job_id, request, token, sig
+        self._args = (job_id, request, token, sig)
 
     def run(self) -> None:
-        try:
-            result = run_download(
-                self.request, lambda p: self.sig.progress.emit(self.job_id, p), self.token,
-            )
-        except DownloadCancelled as exc:
-            self.sig.stopped.emit(self.job_id, list(exc.partials))
-        except Exception as exc:  # noqa: BLE001 - everything becomes a friendly message
-            log.error("Download failed for %s: %s", self.request.url, exc, exc_info=True)
-            self.sig.failed.emit(self.job_id, friendly_message(exc))
-        else:
-            self.sig.finished.emit(self.job_id, result)
+        _download_job(*self._args)
+
+
+class _RecoverSignals(QObject):
+    done = Signal(int, object)     # job id, RecoverResult
+    failed = Signal(int, str)
+
+
+def _recover_job(job_id: int, partials: list[str], ffmpeg: str, sig: _RecoverSignals) -> None:
+    try:
+        sig.done.emit(job_id, recover_partial(partials, ffmpeg))
+    except AppError as exc:
+        sig.failed.emit(job_id, exc.message)
+    except Exception:  # noqa: BLE001
+        log.exception("Recovery failed")
+        sig.failed.emit(job_id, "The saved part couldn't be turned into a playable file.")
+
+
+class _RecoverWorker(QRunnable):
+    def __init__(self, job_id: int, partials: list[str], ffmpeg: str, sig: _RecoverSignals) -> None:
+        super().__init__()
+        self.setAutoDelete(True)
+        self._args = (job_id, partials, ffmpeg, sig)
+
+    def run(self) -> None:
+        _recover_job(*self._args)
 
 
 class DownloadManager(QObject):
@@ -112,6 +146,8 @@ class DownloadManager(QObject):
     job_removed = Signal(int)
     job_completed = Signal(object)   # history + notifications
     job_failed = Signal(object)      # notifications
+    job_recovered = Signal(object)   # a watchable partial copy was made (history)
+    recover_failed = Signal(object, str)
     files_deleted = Signal(object)   # a job's files were deleted from disk (history sync)
     queue_changed = Signal()         # order or running/stopped state changed
 
@@ -130,6 +166,9 @@ class DownloadManager(QObject):
         self._sig.finished.connect(self._on_finished)
         self._sig.failed.connect(self._on_failed)
         self._sig.stopped.connect(self._on_stopped)
+        self._rsig = _RecoverSignals(self)
+        self._rsig.done.connect(self._on_recovered)
+        self._rsig.failed.connect(self._on_recover_failed)
         signals.setting_changed.connect(self._on_setting_changed)
         self.clock = datetime.now            # replaced in tests
         self._store: Path | None = None
@@ -203,8 +242,8 @@ class DownloadManager(QObject):
         job = self._jobs.get(job_id)
         if not job or job.state is JobState.ACTIVE:
             return
-        if job.state is JobState.PAUSED:
-            remove_partials(job.partials)
+        if job.state is JobState.PAUSED or (job.state is JobState.FAILED and job.recovered):
+            remove_partials(job.partials)   # (a failed job keeps its bytes unless a playable copy exists)
         self._jobs.pop(job_id, None)
         if job_id in self._order:
             self._order.remove(job_id)
@@ -263,11 +302,47 @@ class DownloadManager(QObject):
         job = self._jobs.get(job_id)
         if job and job.state in (JobState.FAILED, JobState.CANCELLED):
             job.error, job.percent, job.stop_reason = "", 0.0, ""
+            job.files, job.recovered = [], []
             job.downloaded = job.total = job.speed = job.eta = None
             job.manual = True
             self._set_state(job, JobState.QUEUED)
             self.queue_changed.emit()
             self._pump()
+
+    def can_recover(self, job_id: int) -> bool:
+        job = self._jobs.get(job_id)
+        return bool(job and job.state in (JobState.FAILED, JobState.PAUSED) and not job.recovering
+                    and has_recoverable(job.partials))
+
+    def recover(self, job_id: int) -> None:
+        """Make a watchable copy of what an unfinished download already saved (the originals are kept,
+        so the download can still be resumed)."""
+        job = self._jobs.get(job_id)
+        if not job or not self.can_recover(job_id):
+            return
+        job.recovering = True
+        self.job_updated.emit(job)
+        self._pool.start(_RecoverWorker(job.id, list(job.partials), job.request.ffmpeg_path, self._rsig))
+
+    def _on_recovered(self, job_id: int, result: RecoverResult) -> None:
+        job = self._jobs.get(job_id)
+        if not job or self._closing:
+            return
+        job.recovering = False
+        job.recovered = list(result.files)
+        job.files, job.size_bytes = list(result.files), result.size_bytes
+        length = f" · about {format_duration(int(result.seconds))} playable" if result.seconds else ""
+        job.notes = [f"Partial copy saved{length}", *result.notes]
+        self.job_updated.emit(job)
+        self.job_recovered.emit(job)
+
+    def _on_recover_failed(self, job_id: int, message: str) -> None:
+        job = self._jobs.get(job_id)
+        if not job or self._closing:
+            return
+        job.recovering = False
+        self.job_updated.emit(job)
+        self.recover_failed.emit(job, message)
 
     def delete_files(self, job_id: int) -> tuple[int, int]:
         """Move a completed download's files to the Recycle Bin. Returns (deleted, failed)."""
@@ -476,11 +551,13 @@ class DownloadManager(QObject):
         self.queue_changed.emit()
         self._pump()
 
-    def _on_failed(self, job_id: int, message: str) -> None:
+    def _on_failed(self, job_id: int, message: str, partials: object = ()) -> None:
         job = self._jobs.get(job_id)
         if not job or self._closing:
             return
         job.error, job.speed, job.eta, job.phase, job.stop_reason = message, None, None, "", ""
+        job.partials = [p for p in (partials or []) if isinstance(p, str)]
+        job.recovered = []
         self._set_state(job, JobState.FAILED)
         self.job_failed.emit(job)
         self.queue_changed.emit()

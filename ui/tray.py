@@ -28,9 +28,13 @@ class TrayController(QObject):
         self._hide.setSingleShot(True)
         self._hide.timeout.connect(self._maybe_hide)
         self.quit_requested = None   # callable set by the main window
-        signals.setting_changed.connect(lambda key, _v: self.sync() if key == "close_to_tray" else None)
+        signals.setting_changed.connect(self._on_setting)
         manager.queue_changed.connect(self._refresh_menu)
         self.sync()
+
+    def _on_setting(self, key: str, _value: object = None) -> None:
+        if key == "close_to_tray":
+            self.sync()
 
     # -- state ---------------------------------------------------------------
     def available(self) -> bool:

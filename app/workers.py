@@ -36,6 +36,39 @@ class AnalyseSignals(QObject):
     failed = Signal(int, str)               # token, friendly message
 
 
+# The work itself lives in module-level functions, not in the QRunnable: an exception's traceback keeps the
+# frames it passed through alive, and a QRunnable that Qt already auto-deleted must not be kept alive by it
+# (Python would free it a second time later and crash).
+def _analyse_job(url: str, token: int, signals: "AnalyseSignals", cookies: tuple[str, str]) -> None:
+    try:
+        info: MediaInfo = analyse_url(url, *cookies)
+    except Exception as exc:  # noqa: BLE001 - anything yt-dlp raises becomes a friendly message
+        log.warning("Analysis failed for %s: %s", url, exc, exc_info=True)
+        signals.failed.emit(token, friendly_message(exc))
+        return
+    thumb = fetch_thumbnail(info.thumbnail_url) if info.thumbnail_url else None
+    signals.finished.emit(token, info, thumb)
+
+
+class _Flag:
+    cancelled = False
+
+
+def _batch_job(batch_id: int, urls: list[str], signals: "BatchSignals", cookies: tuple[str, str], flag: _Flag) -> None:
+    for url in urls:
+        if flag.cancelled:
+            break
+        try:
+            info = analyse_url(url, *cookies)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Batch analysis failed for %s: %s", url, exc, exc_info=True)
+            signals.item.emit(batch_id, url, None, None, friendly_message(exc))
+            continue
+        thumb = fetch_thumbnail(info.thumbnail_url) if info.thumbnail_url else None
+        signals.item.emit(batch_id, url, info, thumb, "")
+    signals.finished.emit(batch_id)
+
+
 class AnalyseWorker(QRunnable):
     """Extracts metadata and thumbnail for one URL off the GUI thread."""
 
@@ -46,14 +79,7 @@ class AnalyseWorker(QRunnable):
         self.cookies = (cookies_browser, cookies_file)
 
     def run(self) -> None:
-        try:
-            info: MediaInfo = analyse_url(self.url, *self.cookies)
-        except Exception as exc:  # noqa: BLE001 - anything yt-dlp raises becomes a friendly message
-            log.warning("Analysis failed for %s: %s", self.url, exc, exc_info=True)
-            self.signals.failed.emit(self.token, friendly_message(exc))
-            return
-        thumb = fetch_thumbnail(info.thumbnail_url) if info.thumbnail_url else None
-        self.signals.finished.emit(self.token, info, thumb)
+        _analyse_job(self.url, self.token, self.signals, self.cookies)
 
 
 class BatchSignals(QObject):
@@ -71,18 +97,15 @@ class BatchWorker(QRunnable):
         super().__init__()
         self.batch_id, self.urls, self.signals = batch_id, urls, signals
         self.cookies = (cookies_browser, cookies_file)
-        self.cancelled = False
+        self._flag = _Flag()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._flag.cancelled
+
+    @cancelled.setter
+    def cancelled(self, value: bool) -> None:
+        self._flag.cancelled = value
 
     def run(self) -> None:
-        for url in self.urls:
-            if self.cancelled:
-                break
-            try:
-                info = analyse_url(url, *self.cookies)
-            except Exception as exc:  # noqa: BLE001
-                log.warning("Batch analysis failed for %s: %s", url, exc, exc_info=True)
-                self.signals.item.emit(self.batch_id, url, None, None, friendly_message(exc))
-                continue
-            thumb = fetch_thumbnail(info.thumbnail_url) if info.thumbnail_url else None
-            self.signals.item.emit(self.batch_id, url, info, thumb, "")
-        self.signals.finished.emit(self.batch_id)
+        _batch_job(self.batch_id, self.urls, self.signals, self.cookies, self._flag)

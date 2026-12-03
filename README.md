@@ -115,3 +115,11 @@ code. It is a small web app (installable to the home screen) served by the deskt
 dependencies. See [PHONE.md](PHONE.md).
 
 <img src="docs/phone-finished.png" width="260"> <img src="docs/phone-connect.png" width="260">
+
+## New: native Android app (`android/`)
+A standalone Android app that runs yt-dlp and FFmpeg on the phone itself (no PC needed): share a link into it, pick
+quality or audio, background downloads with notifications, pause/resume, automatic fresh links, saves to
+Downloads/Quanttum. Built by the **Android APK** GitHub Action. See [ANDROID.md](ANDROID.md). iPhone users use the
+phone remote above (iOS cannot run yt-dlp itself).
+
+

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanttum Downloader</title>
+<meta name="description" content="Fast, private video and audio downloader for Windows and Android, with an iPhone remote. Built on yt-dlp and FFmpeg.">
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#12112b;--card:#1e1b4b;--card2:#2a2766;--ink:#edebff;--mute:#b9b5f0;--accent:#67e8f9;--violet:#7c3aed;--line:#3b3880}
+@media (prefers-color-scheme: light){:root{--bg:#f5f4ff;--card:#fff;--card2:#ebe9ff;--ink:#1b1946;--mute:#55528f;--accent:#5b21b6;--violet:#6d28d9;--line:#d6d3f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 24px;text-align:center}
+header img{width:88px;height:88px;border-radius:22px}
+h1{font-size:clamp(2rem,6vw,3.2rem);margin:16px 0 8px;letter-spacing:-.02em}
+.lead{color:var(--mute);max-width:620px;margin:0 auto 28px;font-size:1.1rem}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h2{margin:0 0 6px;font-size:1.25rem}
+.card p{margin:0 0 16px;color:var(--mute)}
+.btn{display:inline-block;background:var(--violet);color:#fff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:10px;margin:0 8px 8px 0}
+.btn.alt{background:var(--card2);color:var(--ink)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+small{color:var(--mute)}
+section{padding:36px 0}
+h3{font-size:1.5rem;margin:0 0 14px}
+ul.f{padding-left:20px;margin:0}ul.f li{margin:8px 0}
+.shots{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px}
+.shots img{height:260px;width:auto;border-radius:12px;border:1px solid var(--line);flex:none}
+footer{padding:30px 0 50px;color:var(--mute);text-align:center;border-top:1px solid var(--line);margin-top:20px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="logo.png" alt="Quanttum logo">
+  <h1>Quanttum Downloader</h1>
+  <p class="lead">Download videos and audio from YouTube and 1000+ other sites. Private, fast, and it keeps going when links expire.</p>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h2>Windows</h2>
+    <p>Installer with a first-run setup, queue, scheduling, subtitles and more.</p>
+    <a class="btn" id="win" href="https://github.com/Jquanttum/QuanttumDownloader/releases">Download for Windows</a>
+    <a class="btn alt" id="winzip" href="https://github.com/Jquanttum/QuanttumDownloader/releases">Portable zip</a>
+    <small id="winv"></small>
+  </div>
+  <div class="card">
+    <h2>Android</h2>
+    <p>A standalone app that downloads right on your phone (Android 10+).</p>
+    <a class="btn" id="and" href="https://github.com/Jquanttum/QuanttumDownloader/releases">Download the APK</a>
+    <a class="btn alt" href="https://github.com/Jquanttum/QuanttumDownloader/blob/main/ANDROID.md">How to install</a>
+    <small id="andv"></small>
+  </div>
+  <div class="card">
+    <h2>iPhone</h2>
+    <p>Control your PC's downloads from Safari: paste links, watch progress, play or save finished files.</p>
+    <a class="btn alt" href="https://github.com/Jquanttum/QuanttumDownloader/blob/main/PHONE.md">Set up the phone remote</a>
+  </div>
+</div>
+
+<section>
+  <h3>Why Quanttum</h3>
+  <ul class="f">
+    <li><strong>Links that refresh.</strong> If a stream address expires part-way, a fresh one is fetched and the download continues.</li>
+    <li><strong>Recover what was downloaded.</strong> Turn a failed or paused download into a playable file.</li>
+    <li><strong>Real queue.</strong> Pause, resume, reorder, schedule and limit speed; it survives restarts.</li>
+    <li><strong>Playlists and channels</strong> on both Windows and Android.</li>
+    <li><strong>Private by design.</strong> No account, no tracking, no server. Everything runs on your devices.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>A look</h3>
+  <div class="shots">
+    <img src="home.png" alt="Home screen on Windows" loading="lazy">
+    <img src="queue.png" alt="The download queue" loading="lazy">
+    <img src="settings.png" alt="Settings" loading="lazy">
+    <img src="phone-finished.png" alt="The phone remote showing a finished download" loading="lazy">
+    <img src="phone-connect.png" alt="Connecting a phone with a QR code" loading="lazy">
+  </div>
+</section>
+
+<footer>
+  <p>Open source (MIT) · built on <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> and FFmpeg ·
+  <a href="https://github.com/Jquanttum/QuanttumDownloader">Source on GitHub</a> ·
+  <a href="https://github.com/Jquanttum/QuanttumDownloader/blob/main/USER_GUIDE.md">User guide</a></p>
+  <p><small>Only download content you own or have permission to download. DRM-protected services are not supported.</small></p>
+</footer>
+</div>
+
+<script>
+// Point the buttons at the newest files on the Releases page. Without JavaScript they link to the Releases page.
+fetch("https://api.github.com/repos/Jquanttum/QuanttumDownloader/releases")
+  .then(function (r) { return r.ok ? r.json() : []; })
+  .then(function (releases) {
+    function find(test) {
+      for (var i = 0; i < releases.length; i++) {
+        var assets = releases[i].assets || [];
+        for (var j = 0; j < assets.length; j++) if (test(assets[j].name)) return { a: assets[j], r: releases[i] };
+      }
+      return null;
+    }
+    function hook(id, hit, label, verId) {
+      if (!hit) return;
+      document.getElementById(id).href = hit.a.browser_download_url;
+      if (verId) document.getElementById(verId).textContent = label + hit.r.tag_name.replace(/^android-/, "") + " · " + Math.round(hit.a.size / 1048576) + " MB";
+    }
+    hook("win", find(function (n) { return /Setup.*\.exe$/i.test(n); }), "Version ", "winv");
+    hook("winzip", find(function (n) { return /windows\.zip$/i.test(n); }));
+    hook("and", find(function (n) { return /arm64-v8a\.apk$/i.test(n); }), "Version ", "andv");
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>

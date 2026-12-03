@@ -35,3 +35,11 @@ To build it yourself: install Android Studio, open the `android/` folder, press 
 - Sites that demand a login or detect bots (YouTube sometimes does) can fail. Try *Update yt-dlp now*.
 - Only download what you have the right to download.
 - Built on `youtubedl-android` (Apache-2.0), which bundles yt-dlp (Unlicense) and FFmpeg (LGPL/GPL).
+
+## Signing key (for clean updates)
+Releases are signed with a private key stored as GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). With them set, every release is signed with the same key, so each new version
+installs over the old one. Without them the build falls back to the debug key. Keep a backup of the `.jks` file and its
+password: if you lose them, future updates cannot install over existing copies. Switching from the debug key to this key
+once requires uninstalling the older build first (Android refuses a different signature); the app's downloads in
+Downloads/Quanttum are kept.

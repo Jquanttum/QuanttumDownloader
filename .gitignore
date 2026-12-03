@@ -13,3 +13,6 @@ tests/shots/
 app.lock
 .idea/
 .vscode/
+*.jks
+keystore.b64
+SECRETS-README.txt

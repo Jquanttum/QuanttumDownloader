@@ -14,8 +14,8 @@ android {
         applicationId = "com.quanttum.downloader"
         minSdk = 29            // Android 10+: lets us save to Downloads through MediaStore, no storage permission
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // One APK per CPU type (Python + FFmpeg are bundled per ABI), so each phone installs only its own.
@@ -28,10 +28,23 @@ android {
         }
     }
 
+    // A real release key is used when the build provides one (GitHub secrets); otherwise the debug key.
+    val keystorePath: String? = System.getenv("QUANTTUM_KEYSTORE")
+    if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+        signingConfigs {
+            create("quanttum") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("QUANTTUM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("QUANTTUM_KEY_ALIAS")
+                keyPassword = System.getenv("QUANTTUM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("quanttum") ?: signingConfigs.getByName("debug")
         }
     }
 

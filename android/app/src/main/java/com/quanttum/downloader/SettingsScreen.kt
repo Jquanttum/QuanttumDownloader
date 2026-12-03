@@ -74,7 +74,7 @@ fun SettingsScreen(onBack: () -> Unit, onShowWalkthrough: () -> Unit) {
                     Settings.autoUpdate) { Settings.saveAutoUpdate(it) }
             }
             Section("About") {
-                Text("Quanttum for Android 0.2.0", style = MaterialTheme.typography.titleSmall)
+                Text("Quanttum for Android 0.2.1", style = MaterialTheme.typography.titleSmall)
                 Text("yt-dlp engine: ${engineVersion ?: "starting…"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Saved files: Downloads/Quanttum", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(

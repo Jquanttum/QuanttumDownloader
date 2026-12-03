@@ -4,4 +4,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Shown while the app starts: the brand mark on indigo -->
+    <style name="Theme.Quanttum.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_indigo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Quanttum</item>
+    </style>
 </resources>

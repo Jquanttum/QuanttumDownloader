@@ -14,17 +14,17 @@ android {
         applicationId = "com.quanttum.downloader"
         minSdk = 29            // Android 10+: lets us save to Downloads through MediaStore, no storage permission
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.5.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
-    // One small APK per CPU type instead of one huge one (Python + FFmpeg are bundled per ABI).
+    // One APK per CPU type (Python + FFmpeg are bundled per ABI), so each phone installs only its own.
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+            isUniversalApk = false
         }
     }
 
@@ -58,5 +58,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

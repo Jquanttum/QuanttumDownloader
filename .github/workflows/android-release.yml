@@ -1,0 +1,46 @@
+name: Android release
+
+# Tag a commit "android-v0.2.0" (or run this by hand and type the tag) to publish the APKs
+# as a GitHub Release anyone can download from the Releases page.
+on:
+  push:
+    tags: ["android-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example android-v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the APKs
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Name the files
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          mkdir out
+          for f in android/app/build/outputs/apk/release/*.apk; do
+            abi=$(basename "$f" .apk | sed 's/^app-//; s/-release$//')
+            cp "$f" "out/Quanttum-Android-${TAG#android-v}-$abi.apk"
+          done
+          ls -la out
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" out/*.apk --title "Quanttum for Android ${TAG#android-v}" \
+            --notes-file android/RELEASE_NOTES.md --target "$GITHUB_SHA"

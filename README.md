@@ -8,11 +8,11 @@ Built on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and FFmpeg, so it works with
 ### Download
 | | |
 |---|---|
-| **Windows** | [Latest installer and portable zip](../../releases) — `QuanttumDownloader-Setup-<version>.exe` |
-| **Android** (10+) | [Latest APK](../../releases) — pick `...-arm64-v8a.apk` for almost every phone |
+| **Windows** | [Latest installer and portable zip](https://github.com/Jquanttum/QuanttumDownloader/releases) — `QuanttumDownloader-Setup-<version>.exe` |
+| **Android** (10+) | [Latest APK](https://github.com/Jquanttum/QuanttumDownloader/releases) — pick `...-arm64-v8a.apk` for almost every phone |
 | **iPhone** | Use the *phone remote* built into the Windows app (Settings → Phone remote → scan the QR code) |
 
-Not sure how? Read the [user guide](USER_GUIDE.md).
+Not sure how? Read the [user guide](https://github.com/Jquanttum/QuanttumDownloader/blob/main/USER_GUIDE.md).
 
 ## What it does
 - **Everything yt-dlp supports**: single videos, playlists, channels. Video up to the best quality, or audio (MP3/M4A/WAV).
@@ -49,11 +49,11 @@ installer/       Inno Setup script      docs/  screenshots and the project websi
 ## Releases
 - **Windows**: *Actions → Windows build → Run workflow* and type a tag such as `v0.4.0` (or push a `v*` tag).
 - **Android**: *Actions → Android release → Run workflow* and type a tag such as `android-v0.2.3`.
-Both publish the files on the Releases page. Android releases are signed with a key kept in GitHub secrets (see [ANDROID.md](ANDROID.md)).
+Both publish the files on the Releases page. Android releases are signed with a key kept in GitHub secrets (see [ANDROID.md](https://github.com/Jquanttum/QuanttumDownloader/blob/main/ANDROID.md)).
 
 ## More
-[User guide](USER_GUIDE.md) · [Android app](ANDROID.md) · [Phone remote](PHONE.md) · [Windows install notes](INSTALL_WINDOWS.md) ·
-[Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[User guide](https://github.com/Jquanttum/QuanttumDownloader/blob/main/USER_GUIDE.md) · [Android app](https://github.com/Jquanttum/QuanttumDownloader/blob/main/ANDROID.md) · [Phone remote](https://github.com/Jquanttum/QuanttumDownloader/blob/main/PHONE.md) · [Windows install notes](https://github.com/Jquanttum/QuanttumDownloader/blob/main/INSTALL_WINDOWS.md) ·
+[Changelog](https://github.com/Jquanttum/QuanttumDownloader/blob/main/CHANGELOG.md) · [Third-party notices](https://github.com/Jquanttum/QuanttumDownloader/blob/main/THIRD_PARTY_NOTICES.md)
 
 ## Responsible use
 Only download content you own, that is in the public domain, or that you have permission to download.

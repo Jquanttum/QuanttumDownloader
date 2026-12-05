@@ -1,0 +1,23 @@
+Quanttum Downloader saves videos and audio from the web straight to your phone. It runs yt-dlp and FFmpeg on the device itself, so there is no account, no server and no tracking.
+
+<b>What it does</b>
+• Paste a link, or use Share → Quanttum from your browser or any app
+• Single videos and whole playlists: tick the ones you want
+• Video in Best, 1080p, 720p, 480p or 360p, or audio as MP3 or M4A
+• Background downloads with a progress notification
+• Pause, resume, cancel and retry; resuming continues where it stopped
+• Expired links are refreshed automatically
+• Save what was downloaded so far if a download fails
+• Wi-Fi only mode, default quality, embedded subtitles, up to three downloads at once
+• Weekly automatic update of the yt-dlp engine so sites keep working
+• Files are saved in Downloads/Quanttum and can be opened or shared from the app
+
+<b>Private by design</b>
+No account, no ads, no analytics. The app only talks to the sites you ask it to download from, and to GitHub to update its yt-dlp engine.
+
+<b>Good to know</b>
+• Needs Android 10 or newer
+• Some sites require a login or block automated tools, and YouTube changes often; updating yt-dlp from the menu fixes most problems
+• Only download content you own or have permission to download. DRM-protected services are not supported
+
+Open source (MIT): https://github.com/Jquanttum/QuanttumDownloader

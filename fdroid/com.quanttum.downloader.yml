@@ -1,0 +1,32 @@
+# DRAFT metadata for F-Droid (https://gitlab.com/fdroid/fdroiddata). Copy this file to metadata/com.quanttum.downloader.yml
+# in a fork of fdroiddata and open a merge request. Reviewers will adjust it; none of it has been run through their
+# build server yet. Check the current checkupdates/build rules in the F-Droid Inclusion Policy before submitting.
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: Quanttum
+AuthorEmail: jquanttum@gmail.com
+WebSite: https://jquanttum.github.io/QuanttumDownloader/
+SourceCode: https://github.com/Jquanttum/QuanttumDownloader
+IssueTracker: https://github.com/Jquanttum/QuanttumDownloader/issues
+Changelog: https://github.com/Jquanttum/QuanttumDownloader/blob/main/CHANGELOG.md
+
+AutoName: Quanttum Downloader
+Summary: Download videos and audio on your phone (yt-dlp + FFmpeg)
+
+RepoType: git
+Repo: https://github.com/Jquanttum/QuanttumDownloader.git
+
+Builds:
+  - versionName: 0.2.3
+    versionCode: 5
+    commit: android-v0.2.3
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version android-v%v
+UpdateCheckMode: Tags ^android-v
+UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([\d.]+)"
+CurrentVersion: 0.2.3
+CurrentVersionCode: 5

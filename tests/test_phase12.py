@@ -104,12 +104,98 @@ def test_options_reach_yt_dlp_calls() -> None:
     print("options reach analyse and download OK")
 
 
+def _fake_extract(failures, record):
+    """Replacement for YoutubeDL.extract_info: fail with each message in ``failures``, then return a tiny result."""
+    import yt_dlp
+    state = {"n": 0}
+
+    def fake(self, url, download=True, *a, **k):
+        clients = (self.params.get("extractor_args") or {}).get("youtube", {}).get("player_client")
+        record.append(clients)
+        state["n"] += 1
+        if state["n"] <= len(failures):
+            raise yt_dlp.utils.DownloadError(failures[state["n"] - 1])
+        return {"id": "abc", "title": "T", "extractor": "youtube", "extractor_key": "Youtube", "webpage_url": url,
+                "duration": 5, "formats": [], "_type": "video"}
+    return fake
+
+
+def test_client_fallback() -> None:
+    import yt_dlp
+    from app import media_info, youtube_fallback as yf
+    assert yf.is_youtube("https://www.youtube.com/watch?v=1") and yf.is_youtube("https://youtu.be/x")
+    assert not yf.is_youtube("https://www.tiktok.com/@a/video/1") and not yf.is_youtube("https://notyoutube.com/a")
+    assert yf.should_retry(Exception("ERROR: Sign in to confirm you're not a bot"))
+    assert not yf.should_retry(Exception("ERROR: Private video. Sign in if you've been granted access"))
+    assert not yf.should_retry(errors.AppError("x"))
+    opts = yf.with_client({"quiet": True, "extractor_args": {"youtube": {"lang": ["en"]}, "other": {"a": ["b"]}}}, ("tv",))
+    assert opts["extractor_args"]["youtube"] == {"lang": ["en"], "player_client": ["tv"]} and opts["extractor_args"]["other"] == {"a": ["b"]}
+    assert yf.with_client({"quiet": True}, None) == {"quiet": True}
+
+    original = yt_dlp.YoutubeDL.extract_info
+    try:
+        # analyse: two refusals, third client works
+        seen: list = []
+        yt_dlp.YoutubeDL.extract_info = _fake_extract(["Sign in to confirm you're not a bot"] * 2, seen)
+        info = media_info.analyse_url("https://www.youtube.com/watch?v=abc")
+        assert info.title == "T" and seen == [None, ["tv"], ["web_embedded"]], seen
+        # a failure no other client can fix stops at once
+        seen = []
+        yt_dlp.YoutubeDL.extract_info = _fake_extract(["Private video"] * 5, seen)
+        try:
+            media_info.analyse_url("https://www.youtube.com/watch?v=abc")
+            raise AssertionError("expected an error")
+        except yt_dlp.utils.DownloadError:
+            pass
+        assert seen == [None], seen
+        # other sites are never retried with YouTube clients
+        seen = []
+        yt_dlp.YoutubeDL.extract_info = _fake_extract(["Sign in to confirm you're not a bot"] * 5, seen)
+        try:
+            media_info.analyse_url("https://www.tiktok.com/@a/video/1")
+            raise AssertionError("expected an error")
+        except yt_dlp.utils.DownloadError:
+            pass
+        assert seen == [None], seen
+        # all clients refuse: every one is tried once, then the error surfaces
+        seen = []
+        yt_dlp.YoutubeDL.extract_info = _fake_extract(["Sign in to confirm you're not a bot"] * 9, seen)
+        try:
+            media_info.analyse_url("https://youtu.be/abc")
+            raise AssertionError("expected an error")
+        except yt_dlp.utils.DownloadError:
+            pass
+        assert seen == [None, ["tv"], ["web_embedded"], ["android_vr"]], seen
+
+        # download path: same walk, and the note is added when a later client succeeds
+        from app.downloader import DownloadRequest, CancelToken, run_download
+        out = ROOT / "dl"
+        out.mkdir(exist_ok=True)
+        seen = []
+        fake = _fake_extract(["HTTP Error 403: Forbidden"], seen)
+
+        def fake_and_file(self, url, download=True, *a, **k):
+            res = fake(self, url, download, *a, **k)
+            (out / "T.mp4").write_bytes(b"x" * 10)
+            res["requested_downloads"] = [{"filepath": str(out / "T.mp4")}]
+            return res
+        yt_dlp.YoutubeDL.extract_info = fake_and_file
+        req = DownloadRequest(url="https://www.youtube.com/watch?v=abc", title="T", output_dir=str(out))
+        result = run_download(req, lambda p: None, CancelToken())
+        assert seen == [None, ["tv"]], seen
+        assert any("another one was used" in n for n in result.notes), result.notes
+    finally:
+        yt_dlp.YoutubeDL.extract_info = original
+    print("YouTube client fallback OK (analyse + download, stops on final errors, never on other sites)")
+
+
 if __name__ == "__main__":
     test_options_and_lookup()
     test_yt_dlp_accepts_options()
     test_install_from_zip()
     test_friendly_errors()
     test_options_reach_yt_dlp_calls()
+    test_client_fallback()
     print("ALL OK")
     sys.stdout.flush()
     os._exit(0)

@@ -15,7 +15,7 @@ from PySide6.QtCore import QSettings
 
 APP_NAME = "Quanttum Downloader"
 ORG_NAME = "Quanttum"
-APP_VERSION = "0.4.1"
+APP_VERSION = "0.4.2"
 
 FROZEN: bool = bool(getattr(sys, "frozen", False))
 RESOURCE_DIR: Path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))

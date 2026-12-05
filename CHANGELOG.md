@@ -2,6 +2,11 @@
 
 Newest first. (Phases 1–9 were the build-up to 0.2.0.)
 
+## Windows 0.4.2 — YouTube fallback
+If YouTube refuses the default way in (sign-in/bot check, 403, format not available), the app now automatically retries
+with other YouTube clients (TV, embedded player, VR app) before reporting an error. Never retried for private, members-only,
+region-blocked or live content, and never on other sites.
+
 ## Windows 0.4.1 — YouTube fix
 YouTube links failed (TikTok and others worked) because yt-dlp now needs a JavaScript engine to solve YouTube's challenges.
 The app now uses Deno/Node if installed, otherwise downloads Deno (about 40 MB, once, in the background) into its data folder,

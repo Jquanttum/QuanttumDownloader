@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
-from app import js_runtime
+from app import js_runtime, youtube_fallback
 from app.choices import FOLDER_LAYOUTS, NAME_TEMPLATES, trim_stamp
 from app.config import ARCHIVE_PATH
 from app.cookies import cookie_ydl_options
@@ -501,9 +501,12 @@ def run_download(req: DownloadRequest, on_progress: Callable[[ProgressInfo], Non
     notes += build_notes
     info: dict[str, Any] | None = None
     refreshes = 0
+    client_try = 0            # index into youtube_fallback.CLIENT_ATTEMPTS
+    on_youtube = youtube_fallback.is_youtube(req.url)
     while True:
         try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
+            run_opts = youtube_fallback.with_client(opts, youtube_fallback.CLIENT_ATTEMPTS[client_try]) if on_youtube else opts
+            with yt_dlp.YoutubeDL(run_opts) as ydl:
                 if opts.get("writethumbnail"):
                     _add_thumbnail_processors(ydl, notes)
                 info = ydl.extract_info(req.url, download=True)
@@ -535,9 +538,19 @@ def run_download(req: DownloadRequest, on_progress: Callable[[ProgressInfo], Non
                 if refreshes == 1:
                     notes.append("The link expired part-way, so a fresh one was fetched automatically.")
                 continue
+            # YouTube refused this way in: try the next YouTube client (only before any bytes were saved).
+            if (on_youtube and not tracker.partials and client_try + 1 < len(youtube_fallback.CLIENT_ATTEMPTS)
+                    and youtube_fallback.should_retry(exc)):
+                client_try += 1
+                log.info("YouTube refused (%s); retrying with client %s", exc,
+                         youtube_fallback.label(youtube_fallback.CLIENT_ATTEMPTS[client_try]))
+                on_progress(replace(tracker._last, phase="Trying another way in…"))
+                continue
             exc.partials = sorted(tracker.partials)   # lets the app offer to recover what was saved
             raise
 
+    if client_try:
+        notes.append("YouTube refused the first way in, so another one was used automatically.")
     files = list(tracker.files) or _files_from_info(info)
     for sub in _subtitle_files(info):
         if sub not in files:

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from app import js_runtime
+from app import js_runtime, youtube_fallback
 from app.cookies import cookie_ydl_options
 
 log = logging.getLogger("quanttum.media")
@@ -241,8 +241,16 @@ def analyse_url(url: str, cookies_browser: str = "", cookies_file: str = "") -> 
         "logger": _YtdlpLogger(),
     }
     options.update(cookie_ydl_options(cookies_browser, cookies_file))
-    with yt_dlp.YoutubeDL(options) as ydl:
-        info = ydl.extract_info(url, download=False)
+    info = None
+    attempts = youtube_fallback.CLIENT_ATTEMPTS if youtube_fallback.is_youtube(url) else youtube_fallback.CLIENT_ATTEMPTS[:1]
+    for number, clients in enumerate(attempts):
+        try:
+            with yt_dlp.YoutubeDL(youtube_fallback.with_client(options, clients)) as ydl:
+                info = ydl.extract_info(url, download=False)
+            break
+        except Exception as exc:
+            if number + 1 >= len(attempts) or not youtube_fallback.should_retry(exc):
+                raise
     if not info:
         raise ValueError("No media information was returned for this link.")
     media = build_media_info(url, info)

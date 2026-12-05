@@ -51,6 +51,10 @@ _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
      "or export a cookies.txt file and choose it in Settings → Sign-in cookies."),
     (("cookies file", "cookiefile", "invalid length", "does not look like a netscape"),
      "The cookies file couldn't be used. Export a fresh Netscape-format cookies.txt and choose it again in Settings."),
+    # --- YouTube without a JavaScript engine (checked before "sign in": the bot message appears alongside it) ---
+    (("javascript runtime", "js runtime", "js-runtime"),
+     "YouTube needs a small helper program (Deno) that isn't ready yet. Quanttum downloads it automatically "
+     "(about 40 MB) when it starts. Wait a minute, restart the app and try again, or install Deno from deno.com."),
     # --- access problems ---
     (("drm", "widevine", "playready", "fairplay"),
      "This media is copy-protected (DRM) and can't be downloaded."),

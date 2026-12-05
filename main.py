@@ -82,6 +82,8 @@ def main() -> int:
     if not settings.get("setup_done"):
         from ui.setup_wizard import SetupWizard
         SetupWizard(settings).exec()
+    from app import js_runtime
+    js_runtime.ensure_in_background()   # YouTube needs a JavaScript engine; fetch one quietly if missing
     window = MainWindow(settings, persist_queue=True)
     window.show()
     log.info("Quanttum Downloader started")

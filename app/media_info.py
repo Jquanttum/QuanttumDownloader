@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from app import js_runtime
 from app.cookies import cookie_ydl_options
 
 log = logging.getLogger("quanttum.media")
@@ -229,6 +230,7 @@ def analyse_url(url: str, cookies_browser: str = "", cookies_file: str = "") -> 
 
     in_playlist = is_video_in_playlist(url)
     options = {
+        **js_runtime.ydl_options(),   # YouTube needs a JavaScript engine to solve its challenges
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,

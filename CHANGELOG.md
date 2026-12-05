@@ -2,6 +2,11 @@
 
 Newest first. (Phases 1–9 were the build-up to 0.2.0.)
 
+## Windows 0.4.1 — YouTube fix
+YouTube links failed (TikTok and others worked) because yt-dlp now needs a JavaScript engine to solve YouTube's challenges.
+The app now uses Deno/Node if installed, otherwise downloads Deno (about 40 MB, once, in the background) into its data folder,
+bundles the `yt-dlp-ejs` solver scripts, and shows a clear message if the helper is not ready yet.
+
 ## Android 0.2.x
 Native app: playlists, settings, walkthrough, splash, save partial, share, weekly yt-dlp update, signed releases.
 

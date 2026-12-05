@@ -5,7 +5,7 @@
 import re
 import sys
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 ICON = "assets/icon.ico"
 
@@ -33,6 +33,12 @@ VERSION_FILE.write_text(f"""VSVersionInfo(
 
 # yt-dlp loads its site extractors by name, so they must be collected explicitly.
 hidden = collect_submodules("yt_dlp") + ["yt_dlp.compat._legacy", "yt_dlp.compat._deprecated"]
+# yt-dlp-ejs holds the scripts that solve YouTube's challenges (installed by yt-dlp[default]).
+try:
+    hidden += collect_submodules("yt_dlp_ejs")
+    ejs_data = collect_data_files("yt_dlp_ejs")
+except Exception:
+    ejs_data = []
 
 # Qt modules the app never uses; excluding them keeps the download small.
 excluded_qt = [
@@ -49,7 +55,7 @@ excluded_qt = [
 a = Analysis(
     ["main.py"],
     pathex=["."],
-    datas=[("assets/icon.png", "assets"), ("web", "web")],   # web = the phone remote page
+    datas=[("assets/icon.png", "assets"), ("web", "web")] + ejs_data,   # web = the phone remote page
     hiddenimports=hidden,
     excludes=excluded_qt,
     noarchive=False,

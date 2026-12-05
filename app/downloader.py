@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
+from app import js_runtime
 from app.choices import FOLDER_LAYOUTS, NAME_TEMPLATES, trim_stamp
 from app.config import ARCHIVE_PATH
 from app.cookies import cookie_ydl_options
@@ -333,6 +334,7 @@ def build_options(req: DownloadRequest, ffmpeg_dir: str, tracker: _Tracker) -> t
         template = f"{layout}%(playlist_title)s/%(playlist_index)s - {name}.%(ext)s"
 
     opts: dict[str, Any] = {
+        **js_runtime.ydl_options(),   # YouTube needs a JavaScript engine to solve its challenges
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
